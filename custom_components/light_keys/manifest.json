@@ -1,0 +1,13 @@
+{
+  "domain": "light_keys",
+  "name": "Light Keys",
+  "codeowners": ["@chasingmaxwell"],
+  "config_flow": true,
+  "dependencies": ["homeassistant", "light", "llm"],
+  "documentation": "https://github.com/chasingmaxwell/ha-light-keys",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/chasingmaxwell/ha-light-keys/issues",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

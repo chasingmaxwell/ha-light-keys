@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Light Keys",
+        "description": "Adds a \"Switch light\" tool to Assist. It can only switch lights that you have exposed to Assist."
+      }
+    }
+  }
+}
