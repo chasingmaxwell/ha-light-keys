@@ -9,5 +9,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/chasingmaxwell/ha-light-keys/issues",
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

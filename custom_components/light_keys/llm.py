@@ -1,21 +1,28 @@
-"""The Light Keys tool for the Assist API, which the MCP server serves.
+"""The Light Keys tools for the Assist API, which the MCP server serves.
 
 Home Assistant marks HassTurnOn, HassTurnOff and HassLightSet as destructive,
-because the first two also reach locks, covers and buttons. This tool reaches
-nothing but one exposed light, and a second call undoes the first, so it is
-marked as a plain, repeatable change.
+because the first two also reach locks, covers and buttons. "Switch light"
+reaches nothing but one exposed light, and a second call undoes the first, so
+it is marked as a plain, repeatable change.
+
+GetLiveContext is marked read-only, but keeps the default destructive mark, so
+a cautious client can refuse to run it by itself. "Get lights" changes nothing
+and says so in both marks.
 """
 
 from typing import override
 
 import probatio
 
+from homeassistant.components.homeassistant import async_should_expose
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.components.llm import LLMTools
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
+    STATE_OFF,
+    STATE_ON,
     STATE_UNAVAILABLE,
 )
 from homeassistant.core import HomeAssistant, callback
@@ -82,13 +89,49 @@ class SetLightTool(Tool):
         return ToolResult(data={"success": True, "name": state.name, "on": args["on"]})
 
 
+class GetLightsTool(Tool):
+    """Read which exposed lights are on."""
+
+    name = f"{DOMAIN}__get_lights"
+    title = "Get lights"
+    description = (
+        "Lists the lights and whether each one is on. It only reads. "
+        "`on` is true for on, false for off, and null if the light does not answer."
+    )
+    annotations = ToolAnnotations(
+        read_only=True, destructive=False, idempotent=True, open_world=False
+    )
+    integration = DOMAIN
+
+    @override
+    async def async_call(
+        self, hass: HomeAssistant, tool_input: ToolInput, llm_context: LLMContext
+    ) -> ToolResult:
+        """List the lights."""
+        self.parameters(tool_input.tool_args)
+        assistant = llm_context.assistant
+        if not assistant:
+            raise HomeAssistantError("No assistant to list the exposed lights for")
+        lights = [
+            {
+                "name": state.name,
+                "on": {STATE_ON: True, STATE_OFF: False}.get(state.state),
+            }
+            for state in hass.states.async_all(LIGHT_DOMAIN)
+            if async_should_expose(hass, assistant, state.entity_id)
+        ]
+        return ToolResult(
+            data={"lights": sorted(lights, key=lambda light: light["name"])}
+        )
+
+
 @callback
 def async_get_tools(
     hass: HomeAssistant, llm_context: LLMContext, api_id: str
 ) -> LLMTools | None:
-    """Offer the tool in the Assist API."""
+    """Offer the tools in the Assist API."""
     if api_id != LLM_API_ASSIST or not llm_context.assistant:
         return None
     if not hass.config_entries.async_loaded_entries(DOMAIN):
         return None
-    return LLMTools(tools=[SetLightTool()])
+    return LLMTools(tools=[SetLightTool(), GetLightsTool()])

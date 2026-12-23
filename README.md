@@ -1,12 +1,14 @@
 # Light Keys
 
-A small Home Assistant integration that adds one tool, "Switch light", to the Assist API. MCP clients get it through Home Assistant's own Model Context Protocol Server integration.
+A small Home Assistant integration that adds two tools, "Switch light" and "Get lights", to the Assist API. MCP clients get it through Home Assistant's own Model Context Protocol Server integration.
 
 ## Why
 
 Home Assistant marks its general on/off tools as destructive, because they also reach locks, covers and buttons. MCP clients that respect that mark ask for a confirmation each time, even for a lamp.
 
-This tool reaches exactly one light per call, and only lights that are exposed to Assist. It is marked as non-destructive and idempotent, so a client may run it without a second confirmation.
+"Switch light" reaches exactly one light per call, and only lights that are exposed to Assist. It is marked as non-destructive and idempotent, so a client may run it without a second confirmation.
+
+Home Assistant's own tool for reading states is marked read-only, but also keeps the default "destructive" mark, so a cautious client may refuse to run it unattended. "Get lights" reads the exposed lights, changes nothing, and is marked that way.
 
 ## Install
 
@@ -16,9 +18,9 @@ Needs Home Assistant 2026.10 or later.
 2. Install it. Restart if Home Assistant asks for it.
 3. Go to **Settings > Devices & services > Add integration** and choose **Light Keys**.
 
-## The tool
+## The tools
 
-`light_keys__set_light`
+### `light_keys__set_light`
 
 | Argument | Type | Meaning |
 | --- | --- | --- |
@@ -27,4 +29,14 @@ Needs Home Assistant 2026.10 or later.
 
 It fails, and changes nothing, if the name does not match exactly one exposed light, or if that light is unavailable.
 
-To remove the tool, delete the Light Keys entry.
+### `light_keys__get_lights`
+
+Takes no arguments. Returns every light that is exposed to Assist:
+
+```json
+{"lights": [{"name": "Desk lamp", "on": true}, {"name": "Porch", "on": null}]}
+```
+
+`on` is `null` if the light is unavailable or its state is unknown.
+
+To remove the tools, delete the Light Keys entry.
